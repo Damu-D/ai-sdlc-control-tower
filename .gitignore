@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+*.user
+*.lock.json
+.vs/
+.vscode/
+
+# Node/Next.js
+node_modules/
+.next/
+out/
+build/
+.DS_Store
+*.log
+
+# Environment
+.env
+.env.local
+
+# Docker
+docker-compose.override.yml
