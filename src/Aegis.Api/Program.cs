@@ -23,11 +23,17 @@ builder.Services.AddScoped<IPolicyRepository, EfPolicyRepository>();
 builder.Services.AddScoped<IIncidentRepository, EfIncidentRepository>();
 
 // Services
+builder.Services.AddSingleton<IHelper, Helper>();
+builder.Services.AddScoped<IGitHubService, GitHubService>();
 builder.Services.AddScoped<IJobQueue, RedisJobQueue>();
 builder.Services.AddScoped<WebhookUseCase>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+// V1: Real-time updates
+builder.Services.AddSignalR();
+// V1: Reliability
+builder.Services.AddHostedService<Aegis.Api.Services.OutboxDispatcher>();
 
 var app = builder.Build();
 
@@ -45,18 +51,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
-app.MapPost("/webhook/github", async (HttpContext context, WebhookUseCase useCase) =>
-{
-    using var reader = new StreamReader(context.Request.Body);
-    var body = await reader.ReadToEndAsync();
-    // In real app: Verify signature here
-    var eventType = context.Request.Headers["X-GitHub-Event"].ToString();
-    
-    await useCase.HandleAsync(eventType, body);
-    return Results.Ok();
-})
-.WithOpenApi();
+// V1: Secure Webhook endpoint handled by Controller now
+app.MapControllers(); 
+app.MapHub<Aegis.Api.Hubs.AegisHub>("/hubs/aegis");
 
 app.MapGet("/health", () => "Aegis API Running");
 

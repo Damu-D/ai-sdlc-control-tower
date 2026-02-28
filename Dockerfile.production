@@ -1,0 +1,43 @@
+# Base stage for runtime
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
+WORKDIR /app
+EXPOSE 8080
+
+# Build stage
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+# Copy CSPROJ files first layer
+COPY ["src/Aegis.Api/Aegis.Api.csproj", "Aegis.Api/"]
+COPY ["src/Aegis.Worker/Aegis.Worker.csproj", "Aegis.Worker/"]
+COPY ["src/Aegis.Application/Aegis.Application.csproj", "Aegis.Application/"]
+COPY ["src/Aegis.Infrastructure/Aegis.Infrastructure.csproj", "Aegis.Infrastructure/"]
+COPY ["src/Aegis.Domain/Aegis.Domain.csproj", "Aegis.Domain/"]
+COPY ["src/Aegis.Mcp/Aegis.Mcp.csproj", "Aegis.Mcp/"]
+
+# Restore
+RUN dotnet restore "Aegis.Api/Aegis.Api.csproj"
+RUN dotnet restore "Aegis.Worker/Aegis.Worker.csproj"
+
+# Copy everything else
+COPY src/ .
+
+# Build API
+FROM build AS publish-api
+RUN dotnet publish "Aegis.Api/Aegis.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false
+
+# Build Worker
+FROM build AS publish-worker
+RUN dotnet publish "Aegis.Worker/Aegis.Worker.csproj" -c Release -o /app/publish /p:UseAppHost=false
+
+# Final API Image
+FROM base AS api
+WORKDIR /app
+COPY --from=publish-api /app/publish .
+ENTRYPOINT ["dotnet", "Aegis.Api.dll"]
+
+# Final Worker Image
+FROM base AS worker
+WORKDIR /app
+COPY --from=publish-worker /app/publish .
+ENTRYPOINT ["dotnet", "Aegis.Worker.dll"]

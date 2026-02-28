@@ -14,6 +14,8 @@ public class PullRequest : BaseEntity
     public string BaseBranch { get; set; } = string.Empty;
     public int Number { get; set; }
     public string PlatformId { get; set; } = string.Empty; // GitHub PR Node ID
+    public string HeadSha { get; set; } = string.Empty;
+    public string BaseSha { get; set; } = string.Empty;
     
     public string Status { get; set; } = "Open"; // Open, Closed, Merged
     

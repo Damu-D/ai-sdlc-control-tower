@@ -43,13 +43,38 @@ public class AnalysisUseCase
         pr.RiskLevel = riskResult.Level;
         pr.RiskFactors = riskResult.RiskFactors;
         
-        // 3. Policy Check
-        // await _policyEngine.EvaluateAsync(pr, riskResult); -- (To be added to PR entity or separate result)
+        // 3. Policy Decision
+        string conclusion = "success"; // success, failure, neutral, cancelled, timed_out, action_required
+        string summary = $"Risk Score: {riskResult.Score}/100 ({riskResult.Level})";
         
-        // 4. Update GitHub
-        await _gitHubService.PostCommentAsync(pr, $"## Aegis Analysis\nRisk Score: {pr.RiskScore} ({pr.RiskLevel})"); // simplified
+        if (riskResult.Score >= 80) 
+        {
+            conclusion = "failure";
+            summary += "\n\n❌ **BLOCKED**: Risk level is CRITICAL. Requires 2 senior approvals.";
+        }
+        else if (riskResult.Score >= 50)
+        {
+            conclusion = "neutral";
+            summary += "\n\n⚠️ **WARNING**: High risk detected. Manual review recommended.";
+        }
+        else
+        {
+            summary += "\n\n✅ **APPROVED**: Automated checks passed.";
+        }
+
+        // 4. Update GitHub Check
+        await _gitHubService.PostCheckRunAsync(
+            pr.Repository!.Owner, 
+            pr.Repository.Name,
+            pr.HeadSha,
+            "completed",
+            conclusion,
+            summary);
         
+        await _gitHubService.PostCommentAsync(pr.Repository.Owner, pr.Repository.Name, pr.Number, $"## Aegis Analysis Complete\n{summary}");
+        
+        pr.Status = conclusion == "failure" ? "Blocked" : "Analyzed";
         await _prRepository.UpdateAsync(pr);
-        _logger.LogInformation($"Completed analysis for PR {prId}");
+        _logger.LogInformation($"Completed analysis for PR {prId}. Result: {conclusion}");
     }
 }

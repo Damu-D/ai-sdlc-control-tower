@@ -23,8 +23,10 @@ builder.Services.AddScoped<IPolicyRepository, EfPolicyRepository>();
 builder.Services.AddScoped<IIncidentRepository, EfIncidentRepository>();
 
 // Services
-builder.Services.AddScoped<IJobQueue, RedisJobQueue>();
+builder.Services.AddSingleton<IHelper, Helper>();
 builder.Services.AddScoped<IGitHubService, GitHubService>();
+// V1: Register robust JobProcessor
+builder.Services.AddSingleton<IJobProcessor, LocalJobProcessor>();
 builder.Services.AddScoped<IAiService, AiService>();
 builder.Services.AddScoped<RiskService>();
 builder.Services.AddScoped<PolicyEngineService>();
